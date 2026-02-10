@@ -1,0 +1,20 @@
+name = "Gulpocalypse"
+default_targets = ["win64", "appimage", "macos"]
+
+
+love_version = "11.5"
+
+love_files = [
+    "+*",
+    "-*/.*",
+    "-makelove-build",
+    "-builds"
+]
+
+[archive_files]
+"README.md" = "README.md"
+"LICENSE" = "LICENSE"
+
+[macos.app_metadata]
+CFBundleIdentifier = "com.bynxitbit.Gulpocalypse"
+LSApplicationCategoryType = "public.app-category.games"
