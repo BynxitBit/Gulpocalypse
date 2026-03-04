@@ -27,7 +27,7 @@ function World:draw(camera)
     local leftEdge = -safeWidth
     local leftStart = -safeWidth + fadeWidth
     
-    if camX - width/2 < leftStart then
+    if camX - width / 2 < leftStart then
         local mesh = love.graphics.newMesh({
             {leftEdge, 0, 0, 0, 0, 0, 0, 1}, -- Black, full alpha
             {leftStart, 0, 0, 0, 0, 0, 0, 0}, -- Transparent
@@ -45,7 +45,7 @@ function World:draw(camera)
     local rightEdge = safeWidth
     local rightStart = safeWidth - fadeWidth
     
-    if camX + width/2 > rightStart then
+    if camX + width / 2 > rightStart then
         local mesh = love.graphics.newMesh({
             {rightStart, 0, 0, 0, 0, 0, 0, 0},
             {rightEdge, 0, 0, 0, 0, 0, 0, 1},
@@ -84,62 +84,64 @@ function World:draw(camera)
          local scale = 3
          local textW = font:getWidth(text) * scale
          
-         love.graphics.print(text, camera.x - textW/2, camera.y - 100, 0, scale, scale)
+         love.graphics.print(text, camera.x - textw / 2, camera.y - 100, 0, scale, scale)
     end
 end
 
 function World:drawVoidEyes(camera, safeWidth)
     local camX = camera.x
     local camY = camera.y
-    
-    -- Draw if near edge
-    if math.abs(camX) > safeWidth - 500 then
-        
-        local time = love.timer.getTime()
-        
-        for i = 1, 50 do
-            -- Deterministic random based on index
-            local seed = i * 1337
-            
-            -- Blink logic
-            local blinkSpeed = 2 + (i % 3)
-            local blink = math.sin(time * blinkSpeed + i)
-            
-            if blink < 0.98 then -- Blink
-                local eyex, eyey
-                
-                -- Determine side
-                local side = (camX > 0) and 1 or -1
-                
-                -- Calculate position
-                local xBase = side * (safeWidth + 200)
-                
-                -- Vertical spread relative to camera
-                eyey = camY + ( (i - 25) * 80 ) + math.sin(i)*100
-                
-                -- Horizontal jitter
-                eyex = xBase + math.sin(i * 123) * 500
-                
-                -- Dynamic size
-                local size = 15 + math.sin(i)*5
-                
-                -- Draw eye pair
-                for pair = 0, 1 do
-                    local ex = eyex + pair * (size * 2.5)
-                    local ey = eyey
-                    
-                    -- Angle pupil towards player
-                    local angle = math.atan2(camY - ey, camX - ex)
-                    
-                    -- Sclera
-                    love.graphics.setColor(1, 0.2, 0.2, 0.8)
-                    love.graphics.circle("fill", ex, ey, size)
-                    
-                    -- Pupil
-                    love.graphics.setColor(0, 0, 0, 1)
-                    local pupilOffset = size * 0.4
-                    love.graphics.circle("fill", ex + math.cos(angle)*pupilOffset, ey + math.sin(angle)*pupilOffset, size * 0.3)
-                end
+
+    -- Start escalating 5000 units before the edge so eyes are already
+    -- well visible by the time the player can see the void wall (~29500)
+    local distIntoVoid = math.abs(camX) - (safeWidth - 5000)
+    if distIntoVoid <= 0 then return end
+
+    -- 0..1 ramp over those 5000 units (full intensity right at the edge)
+    local t = math.min(distIntoVoid / 5000, 1)
+
+    -- How many eyes to show (escalates with depth into void)
+    local maxEyes = 50
+    local visibleEyes = math.floor(t * maxEyes)
+    if visibleEyes < 1 then return end
+
+    local time = love.timer.getTime()
+
+    for i = 1, visibleEyes do
+        -- Blink gets faster the further in we are
+        local blinkSpeed = (2 + (i % 3)) * (1 + t * 3)
+        local blink = math.sin(time * blinkSpeed + i)
+
+        if blink < 0.98 then
+            local side = (camX > 0) and 1 or -1
+            local xBase = side * (safeWidth + 200)
+
+            local eyey = camY + ((i - 25) * 80) + math.sin(i) * 100
+            local eyex = xBase + math.sin(i * 123) * 500
+
+            -- Size grows with depth into void
+            local size = (15 + math.sin(i) * 5) * (1 + t * 0.8)
+
+            -- Alpha fades in with t
+            local alpha = math.min(t * 2, 0.9)
+
+            for pair = 0, 1 do
+                local ex = eyex + pair * (size * 2.5)
+                local ey = eyey
+
+                local angle = math.atan2(camY - ey, camX - ex)
+
+                -- Sclera — redder/brighter deeper in
+                love.graphics.setColor(1, 0.2 - t * 0.15, 0.2 - t * 0.15, alpha)
+                love.graphics.circle("fill", ex, ey, size)
+
+                -- Pupil
+                love.graphics.setColor(0, 0, 0, 1)
+                local pupilOffset = size * 0.4
+                love.graphics.circle("fill",
+                    ex + math.cos(angle) * pupilOffset,
+                    ey + math.sin(angle) * pupilOffset,
+                    size * 0.3)
             end
         end
     end

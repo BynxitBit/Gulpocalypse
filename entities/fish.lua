@@ -34,13 +34,22 @@ function Fish:update(dt, player)
         self.vy = math.random(-50, 50)
     end
     
-    -- Chase player if predator close
-    if self.predator and player then
-        local dist = math.sqrt((self.x - player.x)^2 + (self.y - player.y)^2)
-        if dist < 500 and player.radius < self.radius then
-             local angle = math.atan2(player.y - self.y, player.x - self.x)
-             self.vx = math.cos(angle) * self.speed
-             self.vy = math.sin(angle) * self.speed
+    -- Chase player if predator close, flee if prey and player is larger
+    if player then
+        local dist = math.sqrt((self.x - player.x) ^ 2 + (self.y - player.y) ^ 2)
+        if self.predator then
+            if dist < 500 and player.radius < self.radius then
+                local angle = math.atan2(player.y - self.y, player.x - self.x)
+                self.vx = math.cos(angle) * self.speed
+                self.vy = math.sin(angle) * self.speed
+            end
+        else
+            if dist < 400 and player.radius > self.radius then
+                -- Flee
+                local angle = math.atan2(self.y - player.y, self.x - player.x)
+                self.vx = math.cos(angle) * self.speed * 1.3
+                self.vy = math.sin(angle) * self.speed * 1.3
+            end
         end
     end
 end
